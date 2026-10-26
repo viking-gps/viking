@@ -251,8 +251,13 @@ static gboolean read_fields ( FILE *ff, int num_fields, int id, int time_offset,
 	gint32 lon = FIT_SINT32_INVALID;
 	guint32 timestamp = FIT_UINT32_INVALID;
 
-	guint16 alt = FIT_UINT16_INVALID;
-	guint16 speed = FIT_UINT16_INVALID;
+	// For alt and speed: 'Normal' is 16bit vs 'enhanced' is 32bit
+	// Not sure what actual useful/practical extra precision is given in 32bit!
+	guint16 alt16 = FIT_UINT16_INVALID;
+	guint32 alt32 = FIT_UINT32_INVALID;
+	guint16 speed16 = FIT_UINT16_INVALID;
+	guint32 speed32 = FIT_UINT32_INVALID;
+
 	guint8 hr  = FIT_UINT8_INVALID;
 	guint8 cad = FIT_UINT8_INVALID;
 	gint8 temp = FIT_SINT8_INVALID;
@@ -370,18 +375,18 @@ static gboolean read_fields ( FILE *ff, int num_fields, int id, int time_offset,
 				timestamp = data32;
 
 			if ( field.num == FIT_RECORD_FIELD_NUM_ALTITUDE && field.size == 2 )
-				alt = data16;
+				alt16 = data16;
 
 			// 'enhanced' takes presidence over previous 'standard' value
-			if ( field.num == FIT_RECORD_FIELD_NUM_ENHANCED_ALTITUDE && field.size == 2 )
-				alt = data16;
+			if ( field.num == FIT_RECORD_FIELD_NUM_ENHANCED_ALTITUDE && field.size == 4 )
+				alt32 = data32;
 
 			if ( field.num == FIT_RECORD_FIELD_NUM_SPEED && field.size == 2 )
-				speed = data16;
+				speed16 = data16;
 
 			// 'enhanced' takes presidence over previous 'standard' value
-			if ( field.num == FIT_RECORD_FIELD_NUM_ENHANCED_SPEED && field.size == 2 )
-				speed = data16;
+			if ( field.num == FIT_RECORD_FIELD_NUM_ENHANCED_SPEED && field.size == 4 )
+				speed32 = data32;
 
 			if ( field.num == FIT_RECORD_FIELD_NUM_HEART_RATE && field.size == 1 )
 				hr = data8;
@@ -451,9 +456,11 @@ static gboolean read_fields ( FILE *ff, int num_fields, int id, int time_offset,
 				f_tr_newseg = FALSE; // Reset
 			}
 
-			if ( alt != FIT_UINT16_INVALID )
-				// Encoded as "5 * m + 500" (for both normal and enhanced), thus apply the reverse
-				fit_tp->altitude = (alt / 5.0) - 500;
+			// Encoded as "5 * m + 500" (for both normal and enhanced), thus apply the reverse
+			if ( alt16 != FIT_UINT16_INVALID )
+				fit_tp->altitude = (alt16 / 5.0) - 500;
+			if ( alt32 != FIT_UINT32_INVALID )
+				fit_tp->altitude = (alt32 / 5.0) - 500;
 
 			if ( timestamp != FIT_UINT32_INVALID ) {
 				guint32 ts = timestamp;
@@ -471,9 +478,11 @@ static gboolean read_fields ( FILE *ff, int num_fields, int id, int time_offset,
 				fit_tp->timestamp = (gdouble)ts64;
 			}
 
-			// Both normal and enhanced
-			if ( speed != FIT_UINT16_INVALID )
-				fit_tp->speed = (speed / 1000.0);
+			// Encoded as "* 1000" (for both normal and enhanced), thus apply the reverse
+			if ( speed16 != FIT_UINT16_INVALID )
+				fit_tp->speed = (speed16 / 1000.0);
+			if ( speed32 != FIT_UINT32_INVALID )
+				fit_tp->speed = (speed32 / 1000.0);
 
 			if ( hr != FIT_UINT8_INVALID )
 				fit_tp->heart_rate = hr;
