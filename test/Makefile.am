@@ -22,7 +22,8 @@ TESTS = check_degrees_conversions.sh \
 	check_vikgoto.sh \
 	check_geojson_osrm.sh \
 	check_help_xml.sh \
-	check_metatile.sh
+	check_metatile.sh \
+	check_gpx_export.sh
 if GEOTAG
 TESTS += check_geotag.sh
 endif
@@ -52,7 +53,8 @@ check_PROGRAMS = degrees_converter \
 	test_parse_latlon \
 	test_babel \
 	test_file_load \
-	test_metatile
+	test_metatile \
+	test_gpx_export
 
 if GEOTAG
 check_PROGRAMS += geotag_read geotag_write
@@ -73,6 +75,7 @@ check_SCRIPTS = check_degrees_conversions.sh \
 	check_geojson_osrm.sh \
 	check_help_xml.sh \
 	check_metatile.sh \
+	check_gpx_export.sh \
 	check_remote.sh
 if GEOTAG
 check_SCRIPTS += check_geotag.sh
@@ -106,6 +109,7 @@ EXTRA_DIST = check_degrees_conversions.sh \
 	search-result-geonames-attr-viking.xml \
 	search-result-nominatim-viking.xml \
 	check_metatile.sh \
+	check_gpx_export.sh \
 	metatile_example/13/0/0/250/220/0.meta \
 	check_geojson_osrm.sh \
 	OSRM_sample_response.txt \
@@ -185,5 +189,10 @@ test_metatile_LDADD = \
 
 test_file_load_SOURCES = test_file_load.c
 test_file_load_LDADD = \
+  $(top_builddir)/src/libviking.a \
+  $(LDADD)
+
+test_gpx_export_SOURCES = test_gpx_export.c
+test_gpx_export_LDADD = \
   $(top_builddir)/src/libviking.a \
   $(LDADD)

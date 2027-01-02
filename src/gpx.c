@@ -1976,6 +1976,17 @@ static void write_track_extension_color_only ( FILE *ff, VikTrack *trk )
   fprintf ( ff, "  <extensions><gpxx:TrackExtension><gpxx:DisplayColor>%s</gpxx:DisplayColor></gpxx:TrackExtension></extensions>\n", nearest_colour_string(trk->color) );
 }
 
+// Check if the extensions are valid XML below a <gpx> tag with this header, i.e. if all their prefixes are declared
+static gboolean extensions_match_header ( const gchar *extensions, const gchar *header )
+{
+  gchar *text = g_strdup_printf ( "<gpx %s>%s</gpx>", header, extensions );
+  XML_Parser parser = XML_ParserCreateNS ( NULL, ' ' );
+  gboolean ans = XML_Parse ( parser, text, strlen(text), TRUE ) != XML_STATUS_ERROR;
+  XML_ParserFree ( parser );
+  g_free ( text );
+  return ans;
+}
+
 static void gpx_write_track ( VikTrack *t, GpxWritingContext *context )
 {
   // Don't write invisible tracks when specified
@@ -2045,6 +2056,11 @@ static void gpx_write_track ( VikTrack *t, GpxWritingContext *context )
         if ( t->has_color )
           write_track_extension_color_only ( f, t );
     }
+  }
+  else if ( t->extensions && context->options && context->options->version == GPX_V1_1 ) {
+    // Still keep other kinds of extensions. The track may come from another file though.
+    if ( extensions_match_header ( t->extensions, header ) )
+      write_string_as_is ( f, TRK_SPACES, "extensions", t->extensions );
   }
 
   /* No such thing as a rteseg! */
@@ -2262,7 +2278,7 @@ void a_gpx_write_file ( VikTrwLayer *vtl, FILE *f, GpxWritingOptions *options, c
  */
 void a_gpx_write_track_file ( VikTrwLayer *vtl, VikTrack *trk, FILE *f, GpxWritingOptions *options )
 {
-  GpxWritingContext context = { options, f, NULL, NULL };
+  GpxWritingContext context = { options, f, NULL, vtl };
   gpx_write_header ( f, vtl, &context );
   gpx_write_track ( trk, &context );
   gpx_write_footer ( f );
